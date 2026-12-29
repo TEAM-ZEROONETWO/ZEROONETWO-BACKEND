@@ -1,0 +1,46 @@
+name: 🚨 Fix
+description: 버그 및 오류를 해결합니다.
+title: "[FIX] "
+labels: ["bug"]
+assignees: []
+
+body:
+  - type: textarea
+    attributes:
+      label: Description
+      description: 발생한 문제와 기대했던 동작을 설명해 주세요.
+      placeholder: |
+        예) 정상적인 로그인 요청에도 401 오류가 발생합니다.
+        로그인 성공 시 Access Token이 발급되어야 합니다.
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: Steps to Reproduce
+      description: 문제가 발생하는 과정을 순서대로 작성해 주세요.
+      placeholder: |
+        1. 로그인 API 호출
+        2. 올바른 이메일과 비밀번호 입력
+        3. 401 Unauthorized 응답 확인
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: Fix Plan
+      description: 예상 원인과 수정 방향을 작성해 주세요.
+      placeholder: |
+        - [ ] Spring Security 설정 확인
+        - [ ] 인증 로직 수정
+        - [ ] 회귀 테스트 작성
+    validations:
+      required: false
+
+  - type: textarea
+    attributes:
+      label: References
+      description: 관련 문서, 에러 로그, 스크린샷, 연관 이슈 등을 첨부해 주세요.
+      placeholder: 예) 에러 로그, API 응답, #123
+    validations:
+      required: false

@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+tone_instructions: >-
+  한국어로 간결하게 작성하세요. 재현 가능한 문제와 개선 제안을 구분하고,
+  문제가 발생하는 조건과 영향, 수정 방향을 구체적으로 설명하세요.
+
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  high_level_summary: true
+  assess_linked_issues: true
+  poem: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - '^main$'
+      - '^develop$'
+      - '^release/.+$'
+  path_instructions:
+    - path: "src/main/java/**/*.java"
+      instructions: >-
+        모듈 간 내부 구현 참조와 순환 의존성을 확인하세요. 변경된 동작에서
+        권한 누락, 중복 요청, 동시 쓰기, 트랜잭션 롤백과 이벤트 처리 실패를
+        우선 검토하세요. API 변경은 기존 응답과의 호환성도 확인하세요.
+    - path: "src/test/java/**/*.java"
+      instructions: >-
+        성공과 실패 응답, 실패 후 저장 상태를 검증하는지 확인하세요.
+        PostgreSQL 고유 쿼리나 잠금 동작을 H2만으로 검증한 경우 한계를 설명하세요.
+    - path: "src/main/resources/application*.properties"
+      instructions: >-
+        실제 인증 정보 노출, 프로필별 설정 누락, 공유 DB에 대한
+        의도하지 않은 스키마 변경 가능성을 확인하세요.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - files: "docs/development.md"
+        applyTo: "src/**"
