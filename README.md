@@ -12,6 +12,7 @@ docker compose up -d --wait postgres
 
 - [Swagger UI](http://localhost:8080/swagger-ui.html)와 [OpenAPI JSON](http://localhost:8080/v3/api-docs)은 인증 없이 열 수 있습니다.
 - 그 외 요청에는 HTTP Basic 인증이 필요. 개발용 기본 계정은 `user`이며 비밀번호는 서버 시작 로그에 출력.
+- 현재 HTTP Basic은 로컬 개발용입니다. CSRF 보호가 꺼져 있어 브라우저가 Basic 인증 정보를 자동 전송하면 위험하므로 외부에 배포하기 전에 `Authorization: Bearer <JWT>` 인증으로 교체하세요.
 
 ## PostgreSQL 17
 

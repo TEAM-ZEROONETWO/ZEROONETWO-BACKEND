@@ -49,7 +49,7 @@
 | 확인할 내용 | 방법 |
 | --- | --- |
 | 업무 규칙과 상태 전이 | 해당 기능의 단위 테스트를 실행한다. |
-| 기존 API 문서 공개 및 미인증 요청 차단 | `./gradlew test --tests '*BackendApplicationTests'` |
+| API 문서 공개, POST 인증 성공·실패 및 오류 응답 보존 | `./gradlew test --tests '*BackendApplicationTests'` |
 | 전체 빌드와 자동 테스트 | `./gradlew build` |
 | PostgreSQL 연결과 실제 HTTP 응답 | [로컬 실행 방법](../README.md)을 따라 서버를 시작하고 변경한 요청을 보낸다. |
 
