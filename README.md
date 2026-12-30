@@ -22,3 +22,7 @@ IntelliJ에서는 PostgreSQL을 시작한 뒤 실행 구성에서 `BackendApplic
 
 - 외부 DB에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 지정. 개발용 인증 정보는 로컬에서만 사용.
 - `docker compose stop postgres`로 DB를 중지해도 볼륨에 데이터가 유지
+
+## 모니터링
+
+기본 실행에서는 관리 엔드포인트와 외부 전송을 끈다. 같은 호스트에 Alloy를 설치하고 [모니터링 설정](monitoring/README.md)에 따라 `monitoring` 프로필을 추가한다. Spring AI는 ChatClient만 포함하며 제공자별 모델과 키는 별도로 구성한다.
