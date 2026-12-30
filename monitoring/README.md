@@ -1,38 +1,24 @@
-# 백엔드 모니터링
+# Lambda 모니터링
 
-## 앱과 Alloy
+## 실행 설정
 
-로컬 PostgreSQL을 준비하고 같은 호스트의 두 프로세스에 다음 값을 설정한다. 비밀값은 저장소 밖에서 주입한다.
+- Lambda에서 Spring MVC를 실행할 어댑터 또는 핸들러와 배포 설정은 이 저장소에 아직 없다. 아래 설정은 MVC 앱이 실행된 이후에 적용된다.
+- 실행 프로필에 `monitoring`을 추가한다. 예를 들어 `SPRING_PROFILES_ACTIVE=monitoring`을 사용한다. 운영 DB에는 local 프로필을 사용하지 않는다.
+- `MONITORING_SENTRY_DSN`은 배포 환경의 비밀 관리 기능으로 주입한다. 비우면 오류를 보내지 않는다. 외부 전송 시 Sentry로 HTTPS 통신이 가능해야 한다.
+- Lambda 실행 역할에 CloudWatch Logs 기록 권한을 부여하고 로그 보존 기간을 정한다. 앱은 JSON을 표준 출력에 기록한다. 별도 관리 포트, 수집기, 로그 파일은 필요 없다.
+- 현재 개발용 Basic 인증은 공개 배포 전에 교체한다. 모니터링 프로필에서는 기본 생성 비밀번호를 로그에 출력하지 않는다.
 
-- 두 프로세스에 같은 절대 경로의 `MONITORING_LOG_FILE`을 지정한다. 앱이 쓸 수 있고 Alloy가 읽을 수 있어야 한다. 원본 파일은 접근을 제한한다.
-- 앱에 `SPRING_SECURITY_USER_NAME`, `SPRING_SECURITY_USER_PASSWORD`를 지정하고 Alloy에 각각 같은 값의 `SCRAPE_USER`, `SCRAPE_PASSWORD`를 지정한다. 현재 개발용 Basic 계정은 일반 API에도 접근할 수 있다. 외부 배포 전에 전용 수집 권한을 분리한다.
-- 앱의 `MONITORING_SENTRY_DSN`은 오류 수신 프로젝트 DSN이다. 비워 두면 전송하지 않는다. `TRACE_SAMPLE_RATE` 기본값은 0.1이며 로컬 검증에는 1을 사용한다.
-- Alloy의 `PROM_URL`은 Grafana Cloud Remote Write URL, `LOKI_URL`은 Loki Push URL, `OTLP_URL`은 OTLP HTTP 기본 URL이다. 마지막 URL에는 /v1/traces를 붙이지 않는다. 각 서비스의 사용자 ID를 `PROM_USER`, `LOKI_USER`, `TEMPO_USER`에 넣는다. `GRAFANA_TOKEN`은 metrics:write, logs:write, traces:write 권한의 토큰이다.
+## 장애 확인
 
-저장소 루트에서 각각 실행한다. local 프로필은 격리된 개발 DB에서만 사용한다.
+Lambda의 Invocations, Errors, Throttles, Duration과 API Gateway의 5xx를 함께 확인한다. 앱이 반환한 HTTP 500은 Lambda 호출 성공으로 집계될 수 있다. 함수가 시작되지 않은 요청은 앱 로그에 남지 않는다.
 
-```sh
-alloy validate monitoring/config.alloy
-alloy run --storage.path="$HOME/.zeroonetwo-alloy" monitoring/config.alloy
+CloudWatch Logs Insights에서 다음 쿼리로 MVC 처리 시간을 확인한다. 경로는 매핑 패턴이고 본문과 쿼리 문자열은 기록하지 않는다. 필터에서 거절된 요청, 콜드 스타트, 응답 전송 시간은 이 집계에 포함되지 않는다.
+
+```text
+filter message = "http.request"
+| stats count(*) as requests, pct(durationMs, 95) as p95 by bin(5m), route, status
 ```
 
-```sh
-./gradlew bootRun --args='--spring.profiles.active=local,monitoring'
-curl -u "$SPRING_SECURITY_USER_NAME" http://127.0.0.1:9091/actuator/health
-```
+공통 MVC 예외 처리기는 5xx 예외 발생 시 Sentry로 오류를 보내고 이벤트 ID가 반환되면 최대 500ms 동안 전송 완료를 기다린다. 응답 지연이 늘 수 있고 시간 초과 시 수신을 보장하지 않는다. 요청 정보와 예외 메시지는 이벤트에서 제외한다. 별도 Sentry 성능 추적은 켜지 않는다.
 
-9091의 health와 prometheus만 노출한다. Alloy는 15초마다 수집하고 4318에서 HTTP 트레이스를 받는다. Loki에는 로그 수준, 로거, traceId만 전달한다. AI 프롬프트와 응답 기록은 켜지 않는다. Sentry는 Alloy를 거치지 않는다.
-
-## 대시보드와 Discord
-
-Terraform에 Grafana 스택 URL인 `GRAFANA_URL`, 서비스 계정 토큰 `GRAFANA_AUTH`, Prometheus 데이터 소스 UID `TF_VAR_prometheus_uid`, Discord 웹훅 `TF_VAR_discord_webhook`을 주입한다. 상태 파일에 웹훅이 저장될 수 있으므로 접근이 제한된 저장소에서 관리한다.
-
-```sh
-terraform -chdir=monitoring init
-terraform -chdir=monitoring validate
-terraform -chdir=monitoring plan
-```
-
-계획 확인 후 해당 스택에 적용하려면 `terraform -chdir=monitoring apply`를 실행한다. 웹훅은 Grafana의 연락처 테스트로 확인한다. 수집 중단 또는 5분간 5xx 3건 이상이 2분간 지속되는지 평가한다. 수집 중단은 외부 가용성 검사와 다르다. AI 패널은 관측 레지스트리를 연결한 ChatClient 호출 후 표시된다.
-
-Grafana 공급자 4.57.0은 grafana_contact_point에 사용 중단 경고를 표시한다. Grafana 14로 전환하기 전에 grafana_apps_notifications_receiver_v1beta1 지원 여부와 기존 연락처 이전 절차를 확인한다.
+배포 후 테스트 환경에서 정상 호출, 의도한 500, 인증 거절을 재현해 API Gateway 지표, CloudWatch 로그, Sentry 수신을 대조한다. 알람과 Discord 연동은 별도 계정 설정이다.
