@@ -58,10 +58,7 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     private fun reportServerError(ex: Exception) {
         val frames = ex.stackTrace.joinToString("\n") { "    at $it" }
         logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})\n$frames")
-        val eventId = io.sentry.Sentry.captureException(ex)
-        if (eventId != io.sentry.protocol.SentryId.EMPTY_ID) {
-            io.sentry.Sentry.flush(500L)
-        }
+        io.sentry.Sentry.captureException(ex)
     }
 
     private fun badRequestCode(ex: Exception): CommonErrorCode =
