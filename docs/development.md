@@ -32,10 +32,13 @@
 ## Kotlin 작성 기준
 
 - 생성자 주입과 `val`을 기본으로 사용한다. DTO에는 `data class`, JPA 엔티티에는 일반 클래스를 사용한다. JPA 기본 생성자와 프록시를 위한 설정은 Gradle에서 관리한다.
-- 필수 문자열의 누락과 null을 빈 문자열과 같은 오류로 처리할 때는 기본값 `""`과 `@param:JsonSetter(nulls = Nulls.AS_EMPTY)`, `@field:NotBlank`를 함께 사용한다. 누락과 null의 의미가 다르면 이 변환을 적용하지 않는다. 역직렬화 실패와 검증 실패는 오류 코드가 다르므로 각각 테스트한다.
+- Kotlin과 Gradle Kotlin DSL은 [EditorConfig](../.editorconfig)에 따라 스페이스 4칸으로 들여쓴다. 일반 함수는 lowerCamelCase로 작성하고, 테스트 함수는 백틱 안에 기대 동작을 한글로 작성한다.
+- 필수 문자열은 `@field:NotBlank val name: String`으로 선언한다. 누락과 명시적 `null`로 발생한 Jackson의 `InvalidNullException`은 공통 예외 처리기가, 공백은 Bean Validation이 입력 오류(`40001`)로 처리한다.
+- 필수 숫자와 불리언은 `@field:NotNull val count: Int?`, `@field:NotNull val enabled: Boolean?`처럼 선언하고 요청 본문에 `@Valid`를 붙인다. 누락과 `null`은 `40001`이고, `0`과 `false`는 유효하다. JSON 문법 오류와 변환할 수 없는 타입은 본문 오류(`40002`)로 구분한다.
 - 데이터가 있는 성공은 `ApiResponse.success(data)`, 빈 성공은 `ApiResponse.empty()`로 만든다. 빈 성공과 실패는 `ApiResponse<Void?>`로 표현해 OpenAPI에서 일반 성공의 data에 null이 허용되지 않도록 한다.
-- JPA 트랜잭션은 일반 함수 안에서 처리한다. 비동기 외부 호출이 필요한 지점에서 `suspend`를 사용하고, MVC 테스트에서는 비동기 시작과 `asyncDispatch` 이후 응답을 모두 확인한다.
-- 테스트 이름은 백틱 안에 기대 동작을 한글로 작성한다. `./gradlew ktlintFormat`으로 서식을 정리하고 `./gradlew ktlintCheck`로 검사한다. 전체 빌드에도 검사가 포함된다.
+- 외부 비동기 호출에는 `suspend`를 사용할 수 있다. 코루틴이 다른 스레드에서 재개되면 `SecurityContextHolder`와 MDC 값이 유지되지 않을 수 있다. 컨트롤러 파라미터로 `Principal`을 받아 사용자 ID를 먼저 추출하고 필요한 로그 값과 함께 명시적으로 전달한다.
+- `suspend` 함수에는 JPA용 `@Transactional`을 붙이지 않는다. 외부 호출과 분리한 별도 서비스의 일반 함수에서 트랜잭션을 처리한다. MVC 테스트에서는 비동기 시작과 `asyncDispatch` 이후 응답을 모두 확인한다.
+- `./gradlew ktlintFormat`으로 서식을 정리하고 `./gradlew ktlintCheck`로 검사한다. 전체 빌드에도 검사가 포함된다.
 
 ## API 변경
 

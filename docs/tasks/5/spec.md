@@ -18,3 +18,9 @@
 - 테스트 DTO의 name은 누락과 명시적 null 모두 HTTP 400과 코드 40001을 반환한다. OpenAPI에는 필수 문자열로 표시된다. 새 코루틴 테스트 경로 3개를 제외한 MockMvc OpenAPI JSON은 Java 버전과 일치했다.
 - HTTP Basic 인증 후 코루틴이 재개됐을 때 성공 응답, 도메인 오류(409), 내부 정보가 숨겨진 서버 오류(500)를 확인했다. 빈 응답의 Void? 유지 근거를 코드에 기록했다.
 - `./gradlew --offline clean build`에서 ktlint와 테스트 22건이 통과했다. 독립 리뷰에서 추가 지적은 없었다.
+
+## PR 6 팀 리뷰 반영
+
+- 수정 전에는 테스트 응답의 `isDone`이 OpenAPI에 없었고, 기본값과 `@JsonSetter`를 제거한 필수 문자열에 null을 보내면 `40002`가 반환됐다.
+- 수정 후 실제 응답과 OpenAPI의 `isDone` 이름이 일치하고, `id`와 `isDone`만 필수로 표시된다. 필수 문자열·숫자·불리언의 누락과 null은 `40001`, 잘못된 JSON과 숫자로 변환할 수 없는 값은 `40002`로 확인했다.
+- JDK 25에서 `./gradlew clean build`로 ktlint와 H2 기반 테스트 28건을 모두 통과했다. 독립 리뷰에서 추가 지적은 없었다.
