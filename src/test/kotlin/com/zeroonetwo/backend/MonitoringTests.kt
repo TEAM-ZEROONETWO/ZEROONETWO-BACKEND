@@ -51,7 +51,13 @@ class MonitoringTests {
             assertEquals(500, fields["status"])
             assertTrue(fields["durationMs"] is Long)
             assertFalse(fields.toString().contains("private-value"))
+            assertTrue(output.all.contains("TestController.unexpected("))
             assertFalse(output.all.contains("internal details"))
+            mvc.perform(get("/api/unavailable")).andExpect(status().isServiceUnavailable())
+            assertTrue(output.all.contains("TestController.unavailable("))
+            assertFalse(output.all.contains("점검 중"))
+            mvc.perform(get("/api/conflict")).andExpect(status().isConflict())
+            assertFalse(output.all.contains("TestController.conflict("))
             assertFalse(output.all.contains("Using generated security password"))
             mvc.perform(get("/actuator/prometheus")).andExpect(status().isNotFound())
         } finally {

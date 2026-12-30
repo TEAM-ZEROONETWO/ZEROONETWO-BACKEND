@@ -31,6 +31,7 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(BusinessException::class)
     fun handleBusiness(exception: BusinessException): ResponseEntity<ApiResponse<Void?>> {
         val error = exception.errorCode
+        if (error.status.is5xxServerError) reportServerError(exception)
         return ResponseEntity
             .status(error.status)
             .contentType(MediaType.APPLICATION_JSON)
@@ -44,14 +45,7 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         status: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any>? {
-        if (status.is5xxServerError) {
-            val eventId = io.sentry.Sentry.captureException(ex)
-            if (eventId != io.sentry.protocol.SentryId.EMPTY_ID) {
-                // Lambda가 응답 직후 동결되기 전에 오류 전송을 제한된 시간만 기다린다.
-                io.sentry.Sentry.flush(500L)
-            }
-            logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})")
-        }
+        if (status.is5xxServerError) reportServerError(ex)
         val error = if (status.value() == 400) badRequestCode(ex) else CommonErrorCode.forStatus(status.value())
         val responseHeaders =
             HttpHeaders().apply {
@@ -59,6 +53,15 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
                 contentType = MediaType.APPLICATION_JSON
             }
         return super.handleExceptionInternal(ex, ApiResponse.failure(error), responseHeaders, status, request)
+    }
+
+    private fun reportServerError(ex: Exception) {
+        val frames = ex.stackTrace.joinToString("\n") { "    at $it" }
+        logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})\n$frames")
+        val eventId = io.sentry.Sentry.captureException(ex)
+        if (eventId != io.sentry.protocol.SentryId.EMPTY_ID) {
+            io.sentry.Sentry.flush(500L)
+        }
     }
 
     private fun badRequestCode(ex: Exception): CommonErrorCode =
