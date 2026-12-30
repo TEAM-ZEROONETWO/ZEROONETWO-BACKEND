@@ -64,4 +64,6 @@
 | 전체 빌드와 자동 테스트 | `./gradlew build` |
 | PostgreSQL 연결과 실제 HTTP 응답 | [로컬 실행 방법](../README.md)을 따라 서버를 시작하고 변경한 요청을 보낸다. |
 
+`develop`, `main`, `release/*` 대상 PR에서는 [CI](../.github/workflows/ci.yml)가 전체 빌드와 PostgreSQL 17 연결 상태의 서버 시작을 자동으로 확인한다. 실패하면 Actions 실행 화면의 로그와 `reports` 아티팩트에서 원인을 찾는다. 요청별 PostgreSQL 동작은 검사하지 않으므로 위 방법으로 직접 확인한다.
+
 실행 방법이나 환경 변수가 바뀌면 README를, 패키지 구조나 검증 방법이 바뀌면 이 가이드를 갱신한다. 여러 기능에 영향을 주는 결정은 관련 이슈나 PR에 배경, 선택 이유와 재검토 조건을 남긴다.
