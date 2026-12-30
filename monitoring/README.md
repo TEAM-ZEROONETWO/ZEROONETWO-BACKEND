@@ -19,6 +19,21 @@ filter message = "http.request"
 | stats count(*) as requests, pct(durationMs, 95) as p95 by bin(5m), route, status
 ```
 
-공통 MVC 예외 처리기는 5xx 예외 발생 시 Sentry로 오류를 보내고 이벤트 ID가 반환되면 최대 500ms 동안 전송 완료를 기다린다. 응답 지연이 늘 수 있고 시간 초과 시 수신을 보장하지 않는다. 요청 정보와 예외 메시지는 이벤트에서 제외한다. 별도 Sentry 성능 추적은 켜지 않는다.
+## Sentry 성능 추적
 
-배포 후 테스트 환경에서 정상 호출, 의도한 500, 인증 거절을 재현해 API Gateway 지표, CloudWatch 로그, Sentry 수신을 대조한다. 알람과 Discord 연동은 별도 계정 설정이다.
+`MONITORING_SENTRY_DSN`과 다음 Spring 프로필을 함께 지정한다. 환경은 Lambda 함수 이름에서 추정하지 않는다.
+
+| 환경 | SPRING_PROFILES_ACTIVE | MVC 트랜잭션 수집률 |
+|---|---|---|
+| 로컬 | local,monitoring | 0% |
+| 개발 | dev,monitoring | 100% |
+| 운영 | prod,monitoring | 10% |
+| 시연 | demo,monitoring | 100% |
+
+`monitoring`만 지정하면 운영 기준을 사용한다. 여러 환경을 함께 켜면 local, prod, demo, dev 순으로 우선한다. local은 개발 DB에서만 사용한다. 성능 샘플링은 오류 수집률에 영향을 주지 않는다.
+
+Sentry Spring 자동 추적으로 MVC 매핑 패턴과 일치하는 트랜잭션만 보낸다. 요청 본문, 헤더, 예외 메시지와 하위 스팬의 설명 및 부가 데이터는 제외한다. 경로 값이나 프롬프트는 사용자 정의 스팬의 작업 이름에 넣지 않는다.
+
+동기 및 비동기 디스패치 종료 시 오류 또는 성능 이벤트가 있으면 전송을 최대 500ms 기다린다. 샘플링되지 않은 정상 요청은 기다리지 않는다. Lambda 동결이나 시간 초과가 발생하면 수신을 보장하지 않는다. 실제 어댑터 배포 후 함수 반환 전 수신 여부와 응답 지연을 확인한다.
+
+기존 CloudWatch 알람과 메일 알림은 유지한다. 배포 후 정상 호출, 5xx, 인증 거절을 재현해 API Gateway 지표, CloudWatch 로그, Sentry 수신을 대조한다.
