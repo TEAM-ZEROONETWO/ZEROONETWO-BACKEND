@@ -1,6 +1,8 @@
 // 서버가 기동되고 API 문서와 인증 규칙이 정상적으로 동작하는지 검증한다.
 package com.zeroonetwo.backend
 
+import com.fasterxml.jackson.annotation.JsonSetter
+import com.fasterxml.jackson.annotation.Nulls
 import com.zeroonetwo.backend.common.ApiResponse
 import com.zeroonetwo.backend.common.BusinessException
 import com.zeroonetwo.backend.common.ErrorCode
@@ -10,7 +12,8 @@ import jakarta.servlet.DispatcherType
 import jakarta.servlet.RequestDispatcher
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.delay
+import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -28,6 +31,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.ResultMatcher
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -267,13 +271,49 @@ class BackendApplicationTests
         }
 
         @Test
-        @WithMockUser
-        fun `코루틴 응답도 공통 성공 형식을 유지한다`() {
-            val result = mvc.perform(get("/api/async")).andExpect(request().asyncStarted()).andReturn()
+        fun `항목 이름은 OpenAPI에서도 null을 허용하지 않는 필수 문자열이다`() {
             mvc
-                .perform(asyncDispatch(result))
+                .perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.schemas.Item.required").value(hasItem("name")))
+                .andExpect(jsonPath("$.components.schemas.Item.properties.name.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.Item.properties.name.minLength").value(1))
+        }
+
+        private fun performAsync(path: String): ResultActions {
+            val result =
+                mvc
+                    .perform(get(path).with(httpBasic("test-user", "test-password")))
+                    .andExpect(request().asyncStarted())
+                    .andReturn()
+            return mvc.perform(asyncDispatch(result))
+        }
+
+        @Test
+        fun `인증한 코루틴 요청은 재개 후 공통 성공 형식을 유지한다`() {
+            performAsync("/api/async")
                 .andExpect(status().isOk())
                 .andExpect(content().json("""{"success":true,"data":{"name":"async"},"error":null}""", JsonCompareMode.STRICT))
+        }
+
+        @Test
+        fun `코루틴 재개 후 발생한 도메인 오류는 상태와 오류 코드를 보존한다`() {
+            performAsync("/api/async/conflict")
+                .andExpect(status().isConflict())
+                .andExpect(failure(71001))
+                .andExpect(jsonPath("$.error.message").value("이미 등록된 항목입니다."))
+        }
+
+        @Test
+        fun `코루틴 재개 후 예상하지 못한 예외의 내부 정보를 숨긴다`() {
+            performAsync("/api/async/unexpected")
+                .andExpect(status().isInternalServerError())
+                .andExpect(
+                    content().json(
+                        """{"success":false,"data":null,"error":{"code":50001,"message":"서버 내부 오류가 발생했습니다."}}""",
+                        JsonCompareMode.STRICT,
+                    ),
+                )
         }
 
         @ResponseStatus(value = HttpStatus.NOT_FOUND, reason = "internal reason")
@@ -285,7 +325,9 @@ class BackendApplicationTests
         )
 
         data class Item(
-            @field:NotBlank val name: String?,
+            // 누락과 null 모두 빈 문자열로 받아 @NotBlank에서 같은 오류 코드로 처리한다.
+            @param:JsonSetter(nulls = Nulls.AS_EMPTY)
+            @field:NotBlank val name: String = "",
         )
 
         data class ItemError(
@@ -306,8 +348,20 @@ class BackendApplicationTests
 
             @GetMapping("/api/async")
             suspend fun asyncItem(): ApiResponse<Item> {
-                yield()
+                delay(30)
                 return ApiResponse.success(Item("async"))
+            }
+
+            @GetMapping("/api/async/conflict")
+            suspend fun asyncConflict(): ApiResponse<Void?> {
+                delay(30)
+                return conflict()
+            }
+
+            @GetMapping("/api/async/unexpected")
+            suspend fun asyncUnexpected(): ApiResponse<Void?> {
+                delay(30)
+                return unexpected()
             }
 
             @GetMapping("/api/items")

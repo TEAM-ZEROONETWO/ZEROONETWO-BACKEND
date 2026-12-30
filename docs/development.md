@@ -32,7 +32,7 @@
 ## Kotlin 작성 기준
 
 - 생성자 주입과 `val`을 기본으로 사용한다. DTO에는 `data class`, JPA 엔티티에는 일반 클래스를 사용한다. JPA 기본 생성자와 프록시를 위한 설정은 Gradle에서 관리한다.
-- 누락과 명시적인 null을 같은 검증 오류로 처리할 때는 nullable 요청 필드에 `@field:NotBlank` 같은 제약을 적용한다. 역직렬화 실패와 검증 실패는 오류 코드가 다르므로 각각 테스트한다.
+- 필수 문자열의 누락과 null을 빈 문자열과 같은 오류로 처리할 때는 기본값 `""`과 `@param:JsonSetter(nulls = Nulls.AS_EMPTY)`, `@field:NotBlank`를 함께 사용한다. 누락과 null의 의미가 다르면 이 변환을 적용하지 않는다. 역직렬화 실패와 검증 실패는 오류 코드가 다르므로 각각 테스트한다.
 - 데이터가 있는 성공은 `ApiResponse.success(data)`, 빈 성공은 `ApiResponse.empty()`로 만든다. 빈 성공과 실패는 `ApiResponse<Void?>`로 표현해 OpenAPI에서 일반 성공의 data에 null이 허용되지 않도록 한다.
 - JPA 트랜잭션은 일반 함수 안에서 처리한다. 비동기 외부 호출이 필요한 지점에서 `suspend`를 사용하고, MVC 테스트에서는 비동기 시작과 `asyncDispatch` 이후 응답을 모두 확인한다.
 - 테스트 이름은 백틱 안에 기대 동작을 한글로 작성한다. `./gradlew ktlintFormat`으로 서식을 정리하고 `./gradlew ktlintCheck`로 검사한다. 전체 빌드에도 검사가 포함된다.

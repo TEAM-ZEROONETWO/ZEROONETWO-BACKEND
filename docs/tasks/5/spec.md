@@ -12,3 +12,9 @@
 - Kotlin 전환 후 `./gradlew clean build`에서 ktlint와 테스트 19건이 통과했다. 비동기 테스트는 테스트 전용 컨트롤러를 사용한다.
 - 격리한 PostgreSQL 17.10에서 local 프로필로 실행 JAR을 기동했다. Swagger UI 200, OpenAPI의 ApiFailure, 미인증 요청 401과 오류 코드 40101을 확인했다.
 - 독립 코드 리뷰에서 기능 회귀 지적은 없었다. CI와 배포는 실행하지 않았다.
+
+## 리뷰 반영 후 재검증
+
+- 테스트 DTO의 name은 누락과 명시적 null 모두 HTTP 400과 코드 40001을 반환한다. OpenAPI에는 필수 문자열로 표시된다. 새 코루틴 테스트 경로 3개를 제외한 MockMvc OpenAPI JSON은 Java 버전과 일치했다.
+- HTTP Basic 인증 후 코루틴이 재개됐을 때 성공 응답, 도메인 오류(409), 내부 정보가 숨겨진 서버 오류(500)를 확인했다. 빈 응답의 Void? 유지 근거를 코드에 기록했다.
+- `./gradlew --offline clean build`에서 ktlint와 테스트 22건이 통과했다. 독립 리뷰에서 추가 지적은 없었다.

@@ -15,6 +15,7 @@ data class ApiResponse<T> private constructor(
     companion object {
         fun <T : Any> success(data: T): ApiResponse<T> = ApiResponse(true, data, null)
 
+        // 빈 성공과 실패의 data는 null이며, Void?를 사용해 기존 OpenAPI의 ApiResponseVoid 스키마 이름을 유지한다.
         fun empty(): ApiResponse<Void?> = ApiResponse(true, null, null)
 
         fun failure(error: ErrorCode): ApiResponse<Void?> = ApiResponse(false, null, ErrorResponse(error.code, error.message))
