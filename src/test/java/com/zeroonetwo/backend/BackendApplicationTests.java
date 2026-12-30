@@ -219,6 +219,9 @@ class BackendApplicationTests {
 	}
 
 	record ItemError(HttpStatus status, int code, String message) implements ErrorCode {
+        public int getCode() { return code; }
+        public HttpStatus getStatus() { return status; }
+        public String getMessage() { return message; }
 	}
 
 	@RestController
@@ -226,17 +229,17 @@ class BackendApplicationTests {
 
 		@RequestMapping(path = "/api/private", method = {RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
 		ApiResponse<Void> write() {
-			return ApiResponse.empty();
+			return ApiResponse.Companion.empty();
 		}
 
 		@PostMapping("/api/items")
 		ApiResponse<Item> create(@Valid @RequestBody Item item) {
-			return ApiResponse.success(item);
+			return ApiResponse.Companion.success(item);
 		}
 
 		@GetMapping("/api/items")
 		ApiResponse<List<Item>> list(@RequestParam int limit) {
-			return ApiResponse.success(List.of());
+			return ApiResponse.Companion.success(List.of());
 		}
 
 		@GetMapping("/api/not-found")
