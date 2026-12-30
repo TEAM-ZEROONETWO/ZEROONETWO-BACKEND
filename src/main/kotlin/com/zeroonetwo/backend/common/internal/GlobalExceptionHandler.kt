@@ -45,7 +45,8 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         request: WebRequest,
     ): ResponseEntity<Any>? {
         if (status.is5xxServerError) {
-            logger.error("MVC 요청 처리 실패", ex)
+            io.sentry.Sentry.captureException(ex)
+            logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})")
         }
         val error = if (status.value() == 400) badRequestCode(ex) else CommonErrorCode.forStatus(status.value())
         val responseHeaders =
