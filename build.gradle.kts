@@ -3,7 +3,7 @@ plugins {
     kotlin("plugin.spring") version "2.3.21"
     kotlin("plugin.jpa") version "2.3.21"
     id("org.jlleitschuh.gradle.ktlint") version "13.1.0"
-    id("org.springframework.boot") version "4.0.11"
+    id("org.springframework.boot") version "4.1.4"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -21,7 +21,7 @@ repositories {
     mavenCentral()
 }
 
-val springModulithVersion = "2.0.10"
+val springModulithVersion = "2.1.3"
 
 dependencies {
     implementation(kotlin("reflect"))
