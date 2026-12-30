@@ -45,7 +45,11 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         request: WebRequest,
     ): ResponseEntity<Any>? {
         if (status.is5xxServerError) {
-            io.sentry.Sentry.captureException(ex)
+            val eventId = io.sentry.Sentry.captureException(ex)
+            if (eventId != io.sentry.protocol.SentryId.EMPTY_ID) {
+                // Lambda가 응답 직후 동결되기 전에 오류 전송을 제한된 시간만 기다린다.
+                io.sentry.Sentry.flush(500L)
+            }
             logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})")
         }
         val error = if (status.value() == 400) badRequestCode(ex) else CommonErrorCode.forStatus(status.value())
