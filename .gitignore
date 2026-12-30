@@ -36,8 +36,3 @@ out/
 
 ### VS Code ###
 .vscode/
-/logs/
-/monitoring/.terraform/
-/monitoring/*.tfstate*
-/monitoring/*.tfvars*
-/monitoring/*.tfplan

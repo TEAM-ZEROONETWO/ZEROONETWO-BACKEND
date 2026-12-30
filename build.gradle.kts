@@ -26,8 +26,6 @@ val springModulithVersion = "2.2.0"
 dependencies {
     implementation("org.springframework.ai:spring-ai-client-chat")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
-    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation("io.sentry:sentry-spring-boot-4-starter:8.69.1")
     implementation(kotlin("reflect"))
     implementation("tools.jackson.module:jackson-module-kotlin")
