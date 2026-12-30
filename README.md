@@ -1,5 +1,7 @@
 # ZEROONETWO-BACKEND
 
+Kotlin 2.3.21과 JDK 25 기반의 Spring Boot MVC 프로젝트입니다. Gradle Kotlin DSL을 사용하며 Kotlin 컴파일러는 Gradle이 설치합니다. 코드 작성 기준과 ktlint 사용법은 [개발 가이드](docs/development.md#kotlin-작성-기준)를 참고하세요.
+
 ## 로컬 실행 방법
 
 JDK 25를 설치하고 Docker를 시작한 뒤 프로젝트 루트에서 실행
