@@ -2,7 +2,7 @@
 
 ## 시작점
 
-- 실행 환경은 [README](README.md), 기능 추가와 API·DB 변경은 [개발 가이드](docs/development.md), Java 25와 Spring Boot 4 기반 의존성은 [Gradle 설정](build.gradle)을 확인한다.
+- 실행 환경은 [README](README.md), 기능 추가와 API·DB 변경은 [개발 가이드](docs/development.md), Kotlin, JDK 25와 Spring Boot 4 기반 의존성은 [Gradle 설정](build.gradle.kts)을 확인한다.
 - 요청에 연결된 GitHub 이슈, 기능 ID가 있다면 해당 ID, 확정된 인수 조건과 기존 테스트를 대조한다. 성공과 실패 시 사용자가 확인할 결과와 저장 상태를 먼저 정리한다.
 - 기획 제안과 확정 사항을 구분한다. 결과를 바꾸는 미결정 정책은 영향과 선택지를 명시하고, 결정에 의존하지 않는 작업은 계속한다.
 - 공개 저장소에 내부 기획 원문, 비공개 링크, 사용자 데이터와 실제 인증 정보를 남기지 않는다. 코드·테스트·로그·이슈·PR에 같은 기준을 적용하고 예시는 가상 데이터로 작성한다.
@@ -11,20 +11,20 @@
 
 - 시작 전에 현재 브랜치, 스테이징된 변경과 작업 트리의 변경을 구분한다. 사용자의 수정과 스테이징 상태를 보존하고 요청에 필요한 파일만 변경한다.
 - 새 소스 파일 첫 줄에 역할을 설명하는 한국어 주석 한 줄을 쓴다. 필수 지시문이나 셔뱅이 있으면 그 다음 줄에 쓴다. 설정 파일, 잠금 파일, 생성 파일은 제외한다.
-- API를 바꿀 때 요청 주체, 접근 권한, 필수 필드, 누락과 `null`의 의미, 응답 코드, 중복 요청과 재시도 동작을 확인한다. [SecurityConfig](src/main/java/com/zeroonetwo/backend/SecurityConfig.java)의 공개 범위를 변경하면 허용과 거부 사례를 함께 검증한다.
+- API를 바꿀 때 요청 주체, 접근 권한, 필수 필드, 누락과 `null`의 의미, 응답 코드, 중복 요청과 재시도 동작을 확인한다. [SecurityConfig](src/main/kotlin/com/zeroonetwo/backend/SecurityConfig.kt)의 공개 범위를 변경하면 허용과 거부 사례를 함께 검증한다.
 - 스키마 변경은 기존 데이터와 이전 앱 버전의 읽기·쓰기 호환성, 적용 순서와 복구 방법을 검토한다. 현재 Flyway는 구성되어 있지 않다. 도입하면 적용한 SQL을 보존하고 후속 버전으로 변경한다.
 
 ## 아키텍처와 모듈 경계
 
-- [애플리케이션 루트](src/main/java/com/zeroonetwo/backend) 바로 아래에 기능을 소유한 패키지를 둔다. [기능별 패키지 구성](docs/development.md#기능별-패키지-구성)에 따라 필요한 계층만 추가한다.
+- [애플리케이션 루트](src/main/kotlin/com/zeroonetwo/backend) 바로 아래에 기능을 소유한 패키지를 둔다. [기능별 패키지 구성](docs/development.md#기능별-패키지-구성)에 따라 필요한 계층만 추가한다.
 - Spring Modulith 모듈은 공개 연산과 반환 타입 또는 이벤트를 통해 협력한다. 다른 모듈의 내부 클래스, 엔티티, JPA 리포지토리를 직접 참조하지 않는다.
-- 모듈 간 의존성을 추가하면 참조 방향과 순환 여부를 확인한다. Java에서 `internal`이라는 패키지명은 접근을 제한하지 않는다. 현재 경계 검사는 코드 리뷰로 수행하고, 자동 검증을 도입하면 해당 테스트도 실행한다.
+- 모듈 간 의존성을 추가하면 참조 방향과 순환 여부를 확인한다. Kotlin에서 `internal`이라는 패키지명은 접근을 제한하지 않는다. 현재 경계 검사는 코드 리뷰로 수행하고, 자동 검증을 도입하면 해당 테스트도 실행한다.
 - 상태 변경을 소유하는 모듈과 트랜잭션 경계를 명확히 한다. 이벤트를 발행하면 커밋 전후의 처리 시점, 중복 처리와 실패 시 복구 동작을 확인한다.
 
 ## 검증
 
 - 변경 범위에 맞는 [검증 방법](docs/development.md#검증과-기록)을 선택한다. 단일 테스트는 `./gradlew test --tests '*BackendApplicationTests'`처럼 실제 클래스 이름으로 좁히고 전체 빌드는 `./gradlew build`로 확인한다.
-- 업무 규칙과 상태 전이는 단위 테스트로, HTTP 입력과 성공·실패 응답은 [MockMvc 통합 테스트](src/test/java/com/zeroonetwo/backend/BackendApplicationTests.java)를 참고해 검증한다. 버그 수정 시 재현 조건과 수정 후 결과를 비교한다.
+- 업무 규칙과 상태 전이는 단위 테스트로, HTTP 입력과 성공·실패 응답은 [MockMvc 통합 테스트](src/test/kotlin/com/zeroonetwo/backend/BackendApplicationTests.kt)를 참고해 검증한다. 버그 수정 시 재현 조건과 수정 후 결과를 비교한다.
 - 현재 통합 테스트는 H2로 데이터 소스를 교체한다. PostgreSQL 고유 쿼리, 제약 조건, 잠금과 경합은 격리된 PostgreSQL 17에서도 검증한다. 동시 요청이 끝난 뒤 최종 저장 상태까지 확인한다.
 - 로컬 기동이 필요하면 [Compose 설정](compose.yaml)과 `DB_URL`을 확인한 뒤 `docker compose up -d --wait postgres`, `./gradlew bootRun --args='--spring.profiles.active=local'` 순서로 실행한다. `local`은 Hibernate가 스키마를 자동 갱신하므로 공유·운영 DB에 적용하지 않는다.
 - API 변경 시 `/v3/api-docs`의 경로와 스키마를 실제 응답과 비교하고 인증 실패 등 변경된 실패 조건도 확인한다. 문서만 변경했다면 링크, 예시 명령과 현재 설정의 일치 여부를 점검한다.
