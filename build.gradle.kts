@@ -24,6 +24,7 @@ repositories {
 val springModulithVersion = "2.2.0"
 
 dependencies {
+    implementation("org.springframework.ai:spring-ai-client-chat")
     implementation(kotlin("reflect"))
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
@@ -45,6 +46,7 @@ dependencies {
 
 dependencyManagement {
     imports {
+        mavenBom("org.springframework.ai:spring-ai-bom:2.1.1")
         mavenBom("org.springframework.modulith:spring-modulith-bom:$springModulithVersion")
     }
 }
