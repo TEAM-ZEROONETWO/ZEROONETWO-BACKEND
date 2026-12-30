@@ -1,8 +1,6 @@
 // 서버가 기동되고 API 문서와 인증 규칙이 정상적으로 동작하는지 검증한다.
 package com.zeroonetwo.backend
 
-import com.fasterxml.jackson.annotation.JsonSetter
-import com.fasterxml.jackson.annotation.Nulls
 import com.zeroonetwo.backend.common.ApiResponse
 import com.zeroonetwo.backend.common.BusinessException
 import com.zeroonetwo.backend.common.ErrorCode
@@ -12,13 +10,16 @@ import jakarta.servlet.DispatcherType
 import jakarta.servlet.RequestDispatcher
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 import kotlinx.coroutines.delay
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.boot.test.context.SpringBootTest
@@ -280,6 +281,54 @@ class BackendApplicationTests
                 .andExpect(jsonPath("$.components.schemas.Item.properties.name.minLength").value(1))
         }
 
+        @Test
+        @WithMockUser
+        fun `OpenAPI는 실제 응답의 isDone 이름과 필수 필드를 유지한다`() {
+            mvc
+                .perform(get("/api/item-status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.isDone").value(true))
+                .andExpect(jsonPath("$.data.done").doesNotHaveJsonPath())
+
+            val schema = "$.components.schemas.ItemStatus"
+            mvc
+                .perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$schema.properties.isDone.type").value("boolean"))
+                .andExpect(jsonPath("$schema.properties.done").doesNotExist())
+                .andExpect(jsonPath("$schema.required").value(containsInAnyOrder("id", "isDone")))
+        }
+
+        @ParameterizedTest
+        @WithMockUser
+        @ValueSource(
+            strings = [
+                """{"enabled":false}""",
+                """{"count":null,"enabled":false}""",
+                """{"count":0}""",
+                """{"count":0,"enabled":null}""",
+            ],
+        )
+        fun `필수 숫자와 불리언의 누락과 null은 입력 오류다`(body: String) {
+            mvc
+                .perform(post("/api/options").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(failure(40001))
+        }
+
+        @Test
+        @WithMockUser
+        fun `숫자와 불리언은 0과 false를 허용하고 잘못된 타입은 본문 오류로 처리한다`() {
+            mvc
+                .perform(post("/api/options").contentType(MediaType.APPLICATION_JSON).content("""{"count":0,"enabled":false}"""))
+                .andExpect(status().isOk())
+            mvc
+                .perform(post("/api/options").contentType(MediaType.APPLICATION_JSON).content("""{"count":"x","enabled":false}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(failure(40002))
+        }
+
         private fun performAsync(path: String): ResultActions {
             val result =
                 mvc
@@ -325,9 +374,18 @@ class BackendApplicationTests
         )
 
         data class Item(
-            // 누락과 null 모두 빈 문자열로 받아 @NotBlank에서 같은 오류 코드로 처리한다.
-            @param:JsonSetter(nulls = Nulls.AS_EMPTY)
-            @field:NotBlank val name: String = "",
+            @field:NotBlank val name: String,
+        )
+
+        data class ItemOptions(
+            @field:NotNull val count: Int?,
+            @field:NotNull val enabled: Boolean?,
+        )
+
+        data class ItemStatus(
+            val id: Long,
+            val memo: String?,
+            val isDone: Boolean,
         )
 
         data class ItemError(
@@ -345,6 +403,14 @@ class BackendApplicationTests
             fun create(
                 @Valid @RequestBody item: Item,
             ) = ApiResponse.success(item)
+
+            @PostMapping("/api/options")
+            fun options(
+                @Valid @RequestBody options: ItemOptions,
+            ) = ApiResponse.success(options)
+
+            @GetMapping("/api/item-status")
+            fun itemStatus() = ApiResponse.success(ItemStatus(1, null, true))
 
             @GetMapping("/api/async")
             suspend fun asyncItem(): ApiResponse<Item> {

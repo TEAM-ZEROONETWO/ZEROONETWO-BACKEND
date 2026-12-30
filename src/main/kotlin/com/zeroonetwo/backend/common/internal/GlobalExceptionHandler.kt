@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import tools.jackson.databind.exc.InvalidNullException
 
 @Hidden
 @RestControllerAdvice
@@ -61,7 +62,8 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
             is HandlerMethodValidationException,
             is TypeMismatchException,
             -> CommonErrorCode.INVALID_INPUT
-            is HttpMessageNotReadableException -> CommonErrorCode.INVALID_BODY
+            is HttpMessageNotReadableException ->
+                if (ex.cause is InvalidNullException) CommonErrorCode.INVALID_INPUT else CommonErrorCode.INVALID_BODY
             is MissingServletRequestParameterException -> CommonErrorCode.MISSING_PARAMETER
             else -> CommonErrorCode.BAD_REQUEST
         }
