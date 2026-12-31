@@ -24,17 +24,18 @@ repositories {
 val springModulithVersion = "2.2.0"
 
 dependencies {
+    implementation("org.springframework.ai:spring-ai-client-chat")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("io.sentry:sentry-spring-boot-4-starter:8.69.1")
     implementation(kotlin("reflect"))
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.modulith:spring-modulith-starter-jpa")
-    // springdoc 3.0.3의 스키마 생성기는 Jackson 2를 사용한다.
-    runtimeOnly("com.fasterxml.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.postgresql:postgresql")
     testRuntimeOnly("com.h2database:h2")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -47,6 +48,7 @@ dependencies {
 
 dependencyManagement {
     imports {
+        mavenBom("org.springframework.ai:spring-ai-bom:2.1.1")
         mavenBom("org.springframework.modulith:spring-modulith-bom:$springModulithVersion")
     }
 }
