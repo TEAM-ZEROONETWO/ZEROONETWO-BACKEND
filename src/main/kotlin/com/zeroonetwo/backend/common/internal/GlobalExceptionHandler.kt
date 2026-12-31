@@ -24,6 +24,8 @@ import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import tools.jackson.databind.exc.InvalidNullException
+import java.util.Collections
+import java.util.IdentityHashMap
 
 @Hidden
 @RestControllerAdvice
@@ -56,8 +58,16 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     private fun reportServerError(ex: Exception) {
-        val frames = ex.stackTrace.joinToString("\n") { "    at $it" }
-        logger.error("MVC 요청 처리 실패 (${ex.javaClass.name})\n$frames")
+        val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        val chain =
+            generateSequence<Throwable>(ex) { it.cause }
+                .takeWhile { seen.add(it) }
+                .take(10)
+                .joinToString("\nCaused by: ") { cause ->
+                    val frames = cause.stackTrace.joinToString("\n", limit = 64) { "    at $it" }
+                    "${cause.javaClass.name}\n$frames"
+                }
+        logger.error("MVC 요청 처리 실패: $chain")
         io.sentry.Sentry.captureException(ex)
     }
 
