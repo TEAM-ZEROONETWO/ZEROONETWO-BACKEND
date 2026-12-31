@@ -4,6 +4,7 @@ package com.zeroonetwo.backend.common.internal
 import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.SentryOptions
+import io.sentry.SpanContext
 import io.sentry.protocol.SentrySpan
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -67,6 +68,11 @@ class SentryConfiguration {
                 level = event.level
                 environment = event.environment
                 release = event.release
+                event.contexts.trace?.let { trace ->
+                    val ids = SpanContext(trace.traceId, trace.spanId, trace.operation, trace.parentSpanId, null)
+                    ids.data.clear()
+                    contexts.setTrace(ids)
+                }
                 exceptions = event.exceptions?.onEach { it.value = null }
             }
         }
