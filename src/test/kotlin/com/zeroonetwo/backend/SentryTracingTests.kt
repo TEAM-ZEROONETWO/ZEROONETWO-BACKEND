@@ -5,7 +5,9 @@ import com.zeroonetwo.backend.common.internal.SentryConfiguration
 import com.zeroonetwo.backend.common.internal.SentryDelivery
 import io.sentry.Hint
 import io.sentry.SamplingContext
+import io.sentry.SentryEvent
 import io.sentry.SentryOptions
+import io.sentry.SpanContext
 import io.sentry.TransactionContext
 import io.sentry.protocol.Request
 import io.sentry.protocol.SentryTransaction
@@ -19,6 +21,10 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.mock.env.MockEnvironment
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.access.AuthorizationServiceException
+import org.springframework.security.authentication.AuthenticationServiceException
+import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.web.servlet.HandlerMapping
 
 class SentryTracingTests {
@@ -27,6 +33,7 @@ class SentryTracingTests {
         "local,local,0",
         "dev,dev,1",
         "prod,prod,0.1",
+        "staging,staging,0.1",
         "demo,demo,1",
         "monitoring,prod,0.1",
         "local+dev,local,0",
@@ -67,5 +74,33 @@ class SentryTracingTests {
             assertNull(safe.request)
         }
         assertNull(callback.execute(safe, Hint()))
+    }
+
+    @Test
+    fun `오류의 추적 식별자는 유지하고 요청과 스팬 부가 정보는 제외한다`() {
+        val trace = SpanContext("http.server")
+        trace.description = "private"
+        trace.setData("token", "secret")
+        val event = SentryEvent(IllegalStateException("hidden"))
+        event.contexts.setTrace(trace)
+        event.request = Request()
+        val clean = requireNotNull(SentryConfiguration().sanitizeEvent().execute(event, Hint()))
+        val result = requireNotNull(clean.contexts.trace)
+        assertEquals(trace.traceId, result.traceId)
+        assertEquals(trace.spanId, result.spanId)
+        assertNull(clean.request)
+        assertNull(result.description)
+        assertEquals(0, result.data.size)
+    }
+
+    @Test
+    fun `권한 거부와 잘못된 인증 정보는 제외하고 인증 서비스 장애는 유지한다`() {
+        val callback = SentryConfiguration().sanitizeEvent()
+        assertNull(callback.execute(SentryEvent(AccessDeniedException("denied")), Hint()))
+        assertNull(callback.execute(SentryEvent(BadCredentialsException("bad")), Hint()))
+        val authz = SentryEvent(AuthorizationServiceException("unavailable"))
+        assertEquals(authz.eventId, callback.execute(authz, Hint())?.eventId)
+        val failure = SentryEvent(AuthenticationServiceException("unavailable"))
+        assertEquals(failure.eventId, callback.execute(failure, Hint())?.eventId)
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -53,6 +54,8 @@ class MonitoringTests {
             assertFalse(fields.toString().contains("private-value"))
             assertTrue(output.all.contains("TestController.unexpected("))
             assertFalse(output.all.contains("internal details"))
+            assertTrue(output.all.contains("Caused by: java.sql.SQLException"))
+            assertFalse(output.all.contains("private query"))
             mvc.perform(get("/api/unavailable")).andExpect(status().isServiceUnavailable())
             assertTrue(output.all.contains("TestController.unavailable("))
             assertFalse(output.all.contains("점검 중"))
@@ -60,6 +63,27 @@ class MonitoringTests {
             assertFalse(output.all.contains("TestController.conflict("))
             assertFalse(output.all.contains("Using generated security password"))
             mvc.perform(get("/actuator/prometheus")).andExpect(status().isNotFound())
+        } finally {
+            logger.detachAppender(events)
+            events.stop()
+        }
+    }
+
+    @Test
+    @WithMockUser
+    fun `인가 실패와 비동기 완료 시 최종 상태를 한 번만 기록한다`(
+        @Autowired mvc: MockMvc,
+    ) {
+        val logger = LoggerFactory.getLogger("com.zeroonetwo.backend.common.internal.RequestSummary") as Logger
+        val events = ListAppender<ILoggingEvent>()
+        events.start()
+        logger.addAppender(events)
+        try {
+            mvc.perform(get("/api/denied")).andExpect(status().isForbidden())
+            val async = mvc.perform(get("/api/async/unexpected")).andReturn()
+            mvc.perform(asyncDispatch(async)).andExpect(status().isInternalServerError())
+            val statuses = events.list.map { event -> event.keyValuePairs.single { it.key == "status" }.value }
+            assertEquals(listOf(403, 500), statuses)
         } finally {
             logger.detachAppender(events)
             events.stop()

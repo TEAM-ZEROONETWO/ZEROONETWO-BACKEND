@@ -460,6 +460,6 @@ class BackendApplicationTests
             fun unavailable(): ApiResponse<Void?> = throw BusinessException(ItemError(HttpStatus.SERVICE_UNAVAILABLE, 75001, "점검 중"))
 
             @GetMapping("/api/unexpected")
-            fun unexpected(): ApiResponse<Void?> = throw IllegalStateException("internal details")
+            fun unexpected(): ApiResponse<Void?> = throw IllegalStateException("internal details", java.sql.SQLException("private query"))
         }
     }
