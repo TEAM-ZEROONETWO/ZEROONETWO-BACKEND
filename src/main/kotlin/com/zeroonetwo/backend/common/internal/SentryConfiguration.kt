@@ -10,6 +10,10 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import org.springframework.core.env.Environment
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.access.AuthorizationServiceException
+import org.springframework.security.authentication.AuthenticationServiceException
+import org.springframework.security.core.AuthenticationException
 
 @Configuration(proxyBeanMethods = false)
 @Profile("monitoring")
@@ -62,6 +66,12 @@ class SentryConfiguration {
     @Bean
     fun sanitizeEvent() =
         SentryOptions.BeforeSendCallback { event, _ ->
+            val cause = event.throwable
+            val denied = cause is AccessDeniedException && cause !is AuthorizationServiceException
+            val unauthenticated = cause is AuthenticationException && cause !is AuthenticationServiceException
+            if (denied || unauthenticated) {
+                return@BeforeSendCallback null
+            }
             SentryDelivery.markPending()
             SentryEvent(event.timestamp).apply {
                 eventId = event.eventId
