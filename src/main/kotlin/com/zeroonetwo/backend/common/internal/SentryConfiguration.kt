@@ -94,6 +94,7 @@ internal enum class TraceStage(
     LOCAL(0.0),
     DEV(1.0),
     PROD(0.1),
+    STAGING(0.1),
     DEMO(1.0),
     ;
 
@@ -102,6 +103,7 @@ internal enum class TraceStage(
             when {
                 "local" in profiles -> LOCAL
                 "prod" in profiles -> PROD
+                "staging" in profiles -> STAGING
                 "demo" in profiles -> DEMO
                 "dev" in profiles -> DEV
                 else -> PROD
